@@ -27,6 +27,7 @@ from fire.lsp.link_completion import link_candidates
 from fire.lsp.link_insertion import link_insertion_candidates
 from fire.lsp.link_targets import LinkTarget, LinkTargetIndex
 from fire.lsp.navigation import definition_at
+from fire.lsp.hover import hover_markdown
 from fire.lsp.parameter_completion import WorkspaceUnits, parameter_candidates
 from fire.lsp.parameter_diagnostics import (
     diagnose_parameters,
@@ -237,6 +238,25 @@ class Analyzer:
             return []
         lines = text.split("\n")
         return [to_lsp_diagnostic(d, lines) for d in diagnose_parameters(text)]
+
+    def hover(
+        self,
+        uri: str,
+        text: str,
+        position: lsp.Position,
+        overlay: Mapping[Path, str] | None = None,
+    ) -> lsp.Hover | None:
+        path = uri_to_path(uri)
+        if path is None or self._document_type(path) is None:
+            return None
+        workspace = self._workspace(path, overlay or {})
+        cursor = from_lsp_position(position, text.split("\\n"))
+        markdown = hover_markdown(text, cursor, workspace, self._config)
+        if markdown is None:
+            return None
+        return lsp.Hover(
+            contents=lsp.MarkupContent(kind=lsp.MarkupKind.Markdown, value=markdown)
+        )
 
     def definition(
         self,

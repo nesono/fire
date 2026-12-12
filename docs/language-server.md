@@ -53,6 +53,15 @@ jumps to the latest one; if the file exists but the ID or parameter does not, it
 jumps to the top of the file. In Neovim use `vim.lsp.buf.definition()` or
 `<C-]>`. Unsaved buffers are preferred over files on disk.
 
+## Hover
+
+Hover over a requirement or parameter link to see its target metadata and a
+short description. Requirement hovers show the ID, version, metadata and first
+paragraph; scalar parameters show their value, unit and description, while
+tables show their columns and first rows. Hovering a metadata value shows its
+field description from `fire_config.yaml`, and hovering `TODO(KEY-123)` shows
+the ticket identifier. In Neovim use `vim.lsp.buf.hover()`.
+
 ## Completion
 
 In a requirement document the metadata line under a requirement heading is

@@ -53,6 +53,8 @@ changes; each entry says what to change.
 
 ### Added
 
+- The language server provides Markdown hover information for requirement and
+  parameter links, metadata fields and ticket TODOs. (#335)
 - The language server validates parameter YAML files and reports syntax and
   parameter-model errors (`FIRE017` and `FIRE018`) at the relevant YAML ranges.
   Parameter files are recognized by top-level keys ending in `_v<N>`; unrelated
