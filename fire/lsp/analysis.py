@@ -250,7 +250,7 @@ class Analyzer:
         if path is None or self._document_type(path) is None:
             return None
         workspace = self._workspace(path, overlay or {})
-        cursor = from_lsp_position(position, text.split("\\n"))
+        cursor = from_lsp_position(position, text.split("\n"))
         markdown = hover_markdown(text, cursor, workspace, self._config)
         if markdown is None:
             return None

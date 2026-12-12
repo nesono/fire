@@ -53,6 +53,8 @@ changes; each entry says what to change.
 
 ### Added
 
+- Reference-style shortcut links followed by a colon are resolved when a matching
+  definition exists, so editor features work on usages such as `[@parameter]:`.
 - The language server provides Markdown hover information for requirement and
   parameter links, metadata fields and ticket TODOs. (#335)
 - The language server validates parameter YAML files and reports syntax and

@@ -41,9 +41,9 @@ For a reference-style link, problems with the target (path, version, missing
 file, stale version) are reported at the definition line, once per definition,
 while the label and text rules apply at the usage. A `[text]` without a
 definition is plain text; `[REQ-ID][label]` or `[@name][label]` with an
-undefined label is reported as `FIRE016`. Go to definition and find references
-work from the usage of a reference-style link, but not yet from its definition
-line.
+undefined label is reported as `FIRE016`. Hover, go to definition and find
+references work from the usage of a reference-style link, but not yet from its
+definition line.
 
 ## Go to definition
 

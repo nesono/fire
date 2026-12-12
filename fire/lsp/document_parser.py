@@ -22,7 +22,7 @@ _USAGE_RE: Final = re.compile(
     r"\[(?P<text>[^\]]+)\](?:\((?P<url>[^)]+)\)|\[(?P<label>[^\]]*)\])?"
 )
 _DEFINITION_RE: Final = re.compile(r"^ {0,3}\[(?P<label>[^\]]+)\]:[ \t]*(?P<url>\S+)")
-_NOT_A_SHORTCUT: Final = "([:"
+_NOT_A_SHORTCUT: Final = "(["
 _TODO_RE: Final = re.compile(r"TODO(?:\([^)\s]*\))?")
 _FIELD_SEPARATOR: Final = "|"
 _FENCE_MARKERS: Final = ("```", "~~~")

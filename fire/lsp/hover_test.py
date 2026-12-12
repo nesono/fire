@@ -25,6 +25,21 @@ def test_requirement_link_hover_reads_target(tmp_path: Path):
     )
 
 
+def test_shortcut_parameter_hover_before_colon(tmp_path: Path):
+    (tmp_path / "params.yaml").write_text(
+        "braking_distance_table_v1:\n  type: table\n  description: Braking distance\n"
+        "  columns:\n    - name: velocity\n      unit: m/s\n  rows:\n    - [10.0]\n"
+        "    - [20.0]\n"
+        ""
+    )
+    text = (
+        "For each velocity and friction coefficient pair in [@braking_distance_table]:\n\n"
+        "[@braking_distance_table]: /params.yaml?version=1#braking_distance_table\n"
+    )
+    result = hover_markdown(text, Position(0, 65), Workspace(tmp_path), _CONFIG)
+    assert result is not None
+
+
 def test_parameter_hover_shows_scalar(tmp_path: Path):
     (tmp_path / "params.yaml").write_text(
         "speed_v1:\n  value: 30\n  unit: m/s\n  description: Maximum speed\n"

@@ -244,21 +244,25 @@ class TestDefinition:
 
 
 class TestHover:
-    def test_requirement_link_returns_markdown(self, client, workspace):
-        (workspace / "target.sysreq.md").write_text(
-            "## REQ-2\n\nSIL: QM | Sec: false | Version: 3\n\nThe brake must stop.\n"
+    def test_reference_parameter_link_before_colon_returns_markdown(
+        self, client, workspace
+    ):
+        (workspace / "target.yaml").write_text(
+            "braking_distance_table_v1:\n  type: table\n  description: Braking distance\n"
+            "  columns:\n    - name: velocity\n      unit: m/s\n  rows:\n    - [10.0]\n"
         )
         _initialize(client)
         uri = (workspace / "source.sysreq.md").as_uri()
-        _open(
-            client,
-            uri,
-            "## REQ-1\n\nSIL: QM | Sec: false | Version: 1\n\n[REQ-2](/target.sysreq.md?version=3#REQ-2)\n",
+        usage = "For each velocity pair in [@braking_distance_table]:"
+        text = (
+            "## REQ-1\n\nSIL: QM | Sec: false | Version: 1\n\n"
+            f"{usage}\n\n"
+            "[@braking_distance_table]: /target.yaml?version=1#braking_distance_table\n"
         )
-        result = _hover(client, uri, 4, 5)
+        _open(client, uri, text)
+        result = _hover(client, uri, 4, usage.index("braking_distance_table") + 3)
         assert result["contents"]["kind"] == "markdown"
-        assert "REQ-2" in result["contents"]["value"]
-        assert "The brake must stop." in result["contents"]["value"]
+        assert "Columns: velocity" in result["contents"]["value"]
 
 
 class TestCodeActions:
