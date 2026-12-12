@@ -221,6 +221,25 @@ def _hover(client: _Client, uri: str, line: int, character: int):
     return client.receive_until(lambda m: m.get("id") == 98)["result"]
 
 
+def _prepare_rename(client: _Client, uri: str, line: int, character: int):
+    params = {
+        "textDocument": {"uri": uri},
+        "position": {"line": line, "character": character},
+    }
+    client.send({"id": 97, "method": "textDocument/prepareRename", "params": params})
+    return client.receive_until(lambda m: m.get("id") == 97)
+
+
+def _rename(client: _Client, uri: str, line: int, character: int, name: str):
+    params = {
+        "textDocument": {"uri": uri},
+        "position": {"line": line, "character": character},
+        "newName": name,
+    }
+    client.send({"id": 96, "method": "textDocument/rename", "params": params})
+    return client.receive_until(lambda m: m.get("id") == 96)
+
+
 class TestDefinition:
     def test_link_jumps_to_the_parameter_on_disk(self, client, workspace):
         (workspace / "p.yaml").write_text("y_v1:\n  value: 0\n" + _PARAMS)
@@ -263,6 +282,28 @@ class TestHover:
         result = _hover(client, uri, 4, usage.index("braking_distance_table") + 3)
         assert result["contents"]["kind"] == "markdown"
         assert "Columns: velocity" in result["contents"]["value"]
+
+
+class TestRename:
+    def test_prepare_and_rename_include_open_workspace_documents(
+        self, client, workspace
+    ):
+        _initialize(client)
+        target_uri = (workspace / "target.sysreq.md").as_uri()
+        source_uri = (workspace / "source.sysreq.md").as_uri()
+        target = "## REQ-1\n\nSIL: QM | Sec: false | Version: 1\n"
+        source = (
+            "## REQ-2\n\nSIL: QM | Sec: false | Version: 1\n\n"
+            "[REQ-1](/target.sysreq.md?version=1#REQ-1)\n"
+        )
+        _open(client, target_uri, target)
+        _open(client, source_uri, source)
+        prepared = _prepare_rename(client, target_uri, 0, 5)
+        assert prepared["result"]["placeholder"] == "REQ-1"
+        renamed = _rename(client, target_uri, 0, 5, "REQ-NEW")
+        changes = renamed["result"]["changes"]
+        assert target_uri in changes and source_uri in changes
+        assert any(edit["newText"] == "REQ-NEW" for edit in changes[source_uri])
 
 
 class TestCodeActions:

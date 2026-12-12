@@ -112,6 +112,14 @@ version at the cursor come first. With `includeDeclaration` the heading or key
 itself is listed first. Open, unsaved documents are searched with their current
 content. In Neovim use `vim.lsp.buf.references()`.
 
+## Rename
+
+Rename a requirement ID from its heading or link, or a parameter name from its
+`name_vN` key or link. The server updates declarations and links across the
+workspace, including unsaved open documents. Names must match the requirement ID
+or parameter naming pattern and cannot collide with an existing workspace name.
+In Neovim use `vim.lsp.buf.rename()`.
+
 ## Code actions
 
 Quick fixes for the diagnostic under the cursor or selection:

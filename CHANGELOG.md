@@ -53,6 +53,8 @@ changes; each entry says what to change.
 
 ### Added
 
+- The language server can rename requirement IDs and parameter names across the
+  workspace, including links in unsaved documents. (#337)
 - Reference-style shortcut links followed by a colon are resolved when a matching
   definition exists, so editor features work on usages such as `[@parameter]:`.
 - The language server provides Markdown hover information for requirement and

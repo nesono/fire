@@ -40,6 +40,8 @@ from fire.lsp.references import (
     find_references,
     target_at,
 )
+from fire.lsp.rename import prepare_rename as prepare_rename_at
+from fire.lsp.rename import rename_workspace
 from fire.lsp.symbol_search import search_symbols
 from fire.lsp.symbols import parameter_symbols, requirement_symbols
 from fire.lsp.unit_index import UnitIndex
@@ -297,6 +299,45 @@ class Analyzer:
             return []
         lines = text.split("\n")
         return [to_lsp_symbol(symbol, lines) for symbol in symbols]
+
+    def prepare_rename(
+        self,
+        uri: str,
+        text: str,
+        position: lsp.Position,
+        overlay: Mapping[Path, str] | None = None,
+    ) -> lsp.PrepareRenamePlaceholder | None:
+        path = uri_to_path(uri)
+        workspace = self._workspace(path, overlay or {}) if path else None
+        if path is None or workspace is None or not self._has_symbols(path):
+            return None
+        return prepare_rename_at(text, position, path, workspace, self._suffixes)
+
+    def rename(
+        self,
+        uri: str,
+        text: str,
+        position: lsp.Position,
+        new_name: str,
+        overlay: Mapping[Path, str] | None = None,
+    ) -> lsp.WorkspaceEdit | None:
+        path = uri_to_path(uri)
+        documents = overlay or {}
+        workspace = self._workspace(path, documents) if path else None
+        if path is None or workspace is None or not self._has_symbols(path):
+            return None
+        root = workspace.root
+        return rename_workspace(
+            text,
+            position,
+            path,
+            new_name,
+            workspace,
+            self._suffixes,
+            documents,
+            self._index_for(root),
+            self._link_index_for(root),
+        )
 
     def _index_for(self, root: Path) -> WorkspaceIndex:
         if root not in self._indexes:
