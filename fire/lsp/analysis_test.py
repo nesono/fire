@@ -66,6 +66,15 @@ class TestReferenceChecks:
         text = "## R-1\n\nSIL: QM | Sec: false | Version: 1\n\n[@x](/gone.yaml?version=1#x)\n"
         assert _ANALYZER.diagnose("file:///nowhere/a.sysreq.md", text) == []
 
+    def test_reference_style_shortcut_depends_on_its_target(self, tmp_path):
+        (tmp_path / "MODULE.bazel").write_text("")
+        source = tmp_path / "a.sysreq.md"
+        text = (
+            "## R-1\n\nSIL: QM | Sec: false | Version: 1\n\n"
+            "Uses [@x]:\n\n[@x]: /p.yaml?version=1#x\n"
+        )
+        assert _ANALYZER.depends_on(source.as_uri(), text, {tmp_path / "p.yaml"})
+
 
 _LINK_DOC = "## R-1\n\nSIL: QM | Sec: false | Version: 1\n\n[@x](/p.yaml?version=1#x)\n"
 _PARAMS = "y_v1:\n  value: 0\nx_v1:\n  value: 1\n"
@@ -98,6 +107,17 @@ class TestDefinition:
     def test_cursor_off_a_link(self, tmp_path):
         uri = self._workspace(tmp_path)
         assert _ANALYZER.definition(uri, _LINK_DOC, lsp.Position(0, 1)) is None
+
+    def test_definition_preserves_the_symlinked_workspace_uri(self, tmp_path):
+        actual = tmp_path / "actual"
+        actual.mkdir()
+        (actual / "MODULE.bazel").write_text("")
+        (actual / "p.yaml").write_text(_PARAMS)
+        alias = tmp_path / "alias"
+        alias.symlink_to(actual, target_is_directory=True)
+        uri = (alias / "a.sysreq.md").as_uri()
+        location = _ANALYZER.definition(uri, _LINK_DOC, lsp.Position(4, 3))
+        assert location.uri == (alias / "p.yaml").as_uri()
 
     def test_other_document_types_are_ignored(self, tmp_path):
         self._workspace(tmp_path)

@@ -3,10 +3,12 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Final
 
+_LOGGER = logging.getLogger(__name__)
 _ROOT_MARKERS: Final = ("MODULE.bazel", "WORKSPACE", "WORKSPACE.bazel")
 _YAML_SUFFIX: Final = ".yaml"
 
@@ -26,9 +28,26 @@ class Workspace:
     what is on disk.
     """
 
-    def __init__(self, root: Path, overlay: Mapping[Path, str] | None = None) -> None:
+    def __init__(
+        self,
+        root: Path,
+        overlay: Mapping[Path, str] | None = None,
+        disk_cache: dict[Path, tuple[tuple[int, int], str]] | None = None,
+    ) -> None:
+        self.display_root = root.absolute()
         self.root = root.resolve()
         self._overlay = {p.resolve(): text for p, text in (overlay or {}).items()}
+        self._display_paths = {p.resolve(): p.absolute() for p in (overlay or {})}
+        self._disk_cache = disk_cache if disk_cache is not None else {}
+
+    def display_path(self, path: Path) -> Path:
+        """Return a path using the workspace's and open files' URI spellings."""
+        resolved = path.resolve()
+        if not resolved.is_relative_to(self.root):
+            raise ValueError(f"Path is outside workspace: {path}")
+        return self._display_paths.get(
+            resolved, self.display_root / resolved.relative_to(self.root)
+        )
 
     def read(self, link_path: str) -> str | None:
         """Return the target's text, or ``None`` if it is missing or outside the root."""
@@ -63,6 +82,18 @@ class Workspace:
         if path in self._overlay:
             return self._overlay[path]
         try:
-            return path.read_text(encoding="utf-8") if path.is_file() else None
-        except (OSError, UnicodeDecodeError):
+            stat = path.stat()
+            stamp = (stat.st_mtime_ns, stat.st_size)
+            cached = self._disk_cache.get(path)
+            if cached and cached[0] == stamp:
+                return cached[1]
+            text = path.read_text(encoding="utf-8")
+        except FileNotFoundError:
+            self._disk_cache.pop(path, None)
             return None
+        except (OSError, UnicodeDecodeError):
+            _LOGGER.exception("Unable to read workspace target %s", path)
+            self._disk_cache.pop(path, None)
+            return None
+        self._disk_cache[path] = (stamp, text)
+        return text

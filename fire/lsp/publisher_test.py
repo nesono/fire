@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Tests for refreshing and publishing diagnostics of open documents."""
 
+import logging
 from pathlib import Path
 
 import pytest
@@ -21,10 +22,19 @@ class _FakeAnalyzer:
     def __init__(self) -> None:
         self.results: dict[str, list[lsp.Diagnostic]] = {}
         self.overlays: list[dict[Path, str]] = []
+        self.calls: list[str] = []
+        self.dependencies: dict[str, set[Path]] = {}
+        self.failures: set[str] = set()
 
     def diagnose(self, uri, text, overlay):
+        self.calls.append(uri)
         self.overlays.append(dict(overlay))
+        if uri in self.failures:
+            raise ValueError("bad document")
         return self.results.get(uri, [])
+
+    def depends_on(self, uri, text, changed_paths):
+        return bool(self.dependencies.get(uri, set()) & changed_paths)
 
 
 @pytest.fixture
@@ -79,6 +89,25 @@ class TestRefresh:
         analyzer.results[_B] = [_diag("b")]
         publisher.refresh({_A: "1", _B: "2"})
         assert {uri for uri, _ in published} == {_A, _B}
+
+    def test_only_changed_documents_and_their_dependents_are_refreshed(
+        self, publisher, analyzer
+    ):
+        analyzer.dependencies[_B] = {Path("/repo/a.sysreq.md")}
+        publisher.refresh({_A: "1", _B: "2"})
+        analyzer.calls.clear()
+        publisher.refresh({_A: "changed", _B: "2"}, {_A})
+        assert set(analyzer.calls) == {_A, _B}
+
+    def test_one_analysis_failure_does_not_skip_other_documents(
+        self, publisher, analyzer, published, caplog
+    ):
+        analyzer.results[_B] = [_diag("b")]
+        analyzer.failures.add(_A)
+        with caplog.at_level(logging.ERROR):
+            publisher.refresh({_A: "bad", _B: "good"})
+        assert published == [(_B, [_diag("b")])]
+        assert "Could not analyze" in caplog.text
 
 
 class TestOverlay:

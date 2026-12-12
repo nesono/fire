@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import Final
 
 from lsprotocol import types as lsp
@@ -19,6 +20,7 @@ _VERSION: Final = "0.1.0"
 _WATCHED_GLOBS: Final = ("**/*.md", "**/*.yaml")
 _WATCH_REGISTRATION_ID: Final = "fire-watch-linked-files"
 _COMPLETION_TRIGGERS: Final = [":", " ", "(", "/", "?", "#", "=", "@", "["]
+_DEBOUNCE_SECONDS: Final = 0.1
 
 
 def _utf16_positions(
@@ -79,16 +81,52 @@ def create_server(config: FireConfig | None = None) -> LanguageServer:
         documents = server.workspace.text_documents
         return {uri: doc.source for uri, doc in documents.items()}
 
-    def refresh(*_: object) -> None:
-        publisher.refresh(open_documents())
+    pending_changes: dict[str, int] = {}
+    change_generation = 0
 
-    for method in (
-        lsp.TEXT_DOCUMENT_DID_OPEN,
-        lsp.TEXT_DOCUMENT_DID_CHANGE,
-        lsp.TEXT_DOCUMENT_DID_CLOSE,
-        lsp.WORKSPACE_DID_CHANGE_WATCHED_FILES,
-    ):
-        server.feature(method)(refresh)
+    def refresh_affected(uris: set[str]) -> None:
+        publisher.refresh(open_documents(), uris)
+
+    def next_generation() -> int:
+        nonlocal change_generation
+        change_generation += 1
+        return change_generation
+
+    def cancel_pending(uri: str) -> None:
+        pending_changes.pop(uri, None)
+        next_generation()
+
+    @server.feature(lsp.TEXT_DOCUMENT_DID_OPEN)
+    def did_open(params: lsp.DidOpenTextDocumentParams) -> None:
+        uri = params.text_document.uri
+        cancel_pending(uri)
+        refresh_affected({uri})
+
+    @server.feature(lsp.TEXT_DOCUMENT_DID_CHANGE)
+    async def did_change(params: lsp.DidChangeTextDocumentParams) -> None:
+        uri = params.text_document.uri
+        generation = next_generation()
+        pending_changes[uri] = generation
+        await asyncio.sleep(_DEBOUNCE_SECONDS)
+        if pending_changes.get(uri) == generation:
+            pending_changes.pop(uri, None)
+            refresh_affected({uri})
+
+    @server.feature(lsp.TEXT_DOCUMENT_DID_CLOSE)
+    def did_close(params: lsp.DidCloseTextDocumentParams) -> None:
+        uri = params.text_document.uri
+        cancel_pending(uri)
+        path = uri_to_path(uri)
+        if path is not None:
+            analyzer.invalidate({path})
+        refresh_affected({uri})
+
+    @server.feature(lsp.WORKSPACE_DID_CHANGE_WATCHED_FILES)
+    def watched_files_changed(params: lsp.DidChangeWatchedFilesParams) -> None:
+        uris = {change.uri for change in params.changes}
+        paths = {path for uri in uris if (path := uri_to_path(uri)) is not None}
+        analyzer.invalidate(paths)
+        refresh_affected(uris)
 
     @server.feature(lsp.TEXT_DOCUMENT_HOVER)
     def hover(params: lsp.HoverParams) -> lsp.Hover | None:
