@@ -53,6 +53,10 @@ changes; each entry says what to change.
 
 ### Added
 
+- The language server validates parameter YAML files and reports syntax and
+  parameter-model errors (`FIRE017` and `FIRE018`) at the relevant YAML ranges.
+  Parameter files are recognized by top-level keys ending in `_v<N>`; unrelated
+  YAML files are ignored. (#333)
 - `coverage` in `fire_config.yaml` document types: a list of `child`,
   `implementation` and `verification` that the release report requires.
   `coverage: []` requires nothing. The release report lists the required
