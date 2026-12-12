@@ -90,6 +90,15 @@ def create_server(config: FireConfig | None = None) -> LanguageServer:
     ):
         server.feature(method)(refresh)
 
+    @server.feature(lsp.TEXT_DOCUMENT_HOVER)
+    def hover(params: lsp.HoverParams) -> lsp.Hover | None:
+        documents = open_documents()
+        uri = params.text_document.uri
+        text = documents.get(uri)
+        if text is None:
+            return None
+        return analyzer.hover(uri, text, params.position, document_overlay(documents))
+
     @server.feature(lsp.TEXT_DOCUMENT_DEFINITION)
     def definition(params: lsp.DefinitionParams) -> lsp.Location | None:
         documents = open_documents()

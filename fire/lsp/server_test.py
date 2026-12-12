@@ -212,6 +212,15 @@ def _definition(client: _Client, uri: str, line: int, character: int):
     return client.receive_until(lambda m: m.get("id") == 99)["result"]
 
 
+def _hover(client: _Client, uri: str, line: int, character: int):
+    params = {
+        "textDocument": {"uri": uri},
+        "position": {"line": line, "character": character},
+    }
+    client.send({"id": 98, "method": "textDocument/hover", "params": params})
+    return client.receive_until(lambda m: m.get("id") == 98)["result"]
+
+
 class TestDefinition:
     def test_link_jumps_to_the_parameter_on_disk(self, client, workspace):
         (workspace / "p.yaml").write_text("y_v1:\n  value: 0\n" + _PARAMS)
@@ -232,6 +241,28 @@ class TestDefinition:
     def test_no_definition_off_a_link(self, client, workspace):
         uri = _open_linking_document(client, workspace)
         assert _definition(client, uri, 0, 1) is None
+
+
+class TestHover:
+    def test_reference_parameter_link_before_colon_returns_markdown(
+        self, client, workspace
+    ):
+        (workspace / "target.yaml").write_text(
+            "braking_distance_table_v1:\n  type: table\n  description: Braking distance\n"
+            "  columns:\n    - name: velocity\n      unit: m/s\n  rows:\n    - [10.0]\n"
+        )
+        _initialize(client)
+        uri = (workspace / "source.sysreq.md").as_uri()
+        usage = "For each velocity pair in [@braking_distance_table]:"
+        text = (
+            "## REQ-1\n\nSIL: QM | Sec: false | Version: 1\n\n"
+            f"{usage}\n\n"
+            "[@braking_distance_table]: /target.yaml?version=1#braking_distance_table\n"
+        )
+        _open(client, uri, text)
+        result = _hover(client, uri, 4, usage.index("braking_distance_table") + 3)
+        assert result["contents"]["kind"] == "markdown"
+        assert "Columns: velocity" in result["contents"]["value"]
 
 
 class TestCodeActions:

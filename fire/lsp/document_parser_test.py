@@ -210,9 +210,10 @@ class TestReferenceStyleLinks:
         (link,) = parse_links(text)
         assert link.span == _at(text, "[@x]")
 
-    def test_shortcut_followed_by_a_colon_is_not_a_link(self):
+    def test_defined_shortcut_followed_by_a_colon_is_a_link(self):
         text = "For each pair in [@x]: do it.\n\n[@x]: /p.yaml?version=1#x\n"
-        assert parse_links(text) == []
+        (link,) = parse_links(text)
+        assert (link.text, link.path, link.anchor) == ("@x", "/p.yaml", "x")
 
     def test_undefined_shortcut_is_not_a_link(self):
         assert parse_links("see [maybe] later and [ ] checkbox\n") == []

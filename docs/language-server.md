@@ -41,9 +41,9 @@ For a reference-style link, problems with the target (path, version, missing
 file, stale version) are reported at the definition line, once per definition,
 while the label and text rules apply at the usage. A `[text]` without a
 definition is plain text; `[REQ-ID][label]` or `[@name][label]` with an
-undefined label is reported as `FIRE016`. Go to definition and find references
-work from the usage of a reference-style link, but not yet from its definition
-line.
+undefined label is reported as `FIRE016`. Hover, go to definition and find
+references work from the usage of a reference-style link, but not yet from its
+definition line.
 
 ## Go to definition
 
@@ -52,6 +52,15 @@ On a parameter or requirement link, go to definition jumps to the linked
 jumps to the latest one; if the file exists but the ID or parameter does not, it
 jumps to the top of the file. In Neovim use `vim.lsp.buf.definition()` or
 `<C-]>`. Unsaved buffers are preferred over files on disk.
+
+## Hover
+
+Hover over a requirement or parameter link to see its target metadata and a
+short description. Requirement hovers show the ID, version, metadata and first
+paragraph; scalar parameters show their value, unit and description, while
+tables show their columns and first rows. Hovering a metadata value shows its
+field description from `fire_config.yaml`, and hovering `TODO(KEY-123)` shows
+the ticket identifier. In Neovim use `vim.lsp.buf.hover()`.
 
 ## Completion
 
