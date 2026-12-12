@@ -38,7 +38,10 @@ def test_requirement_rename_updates_heading_parent_and_unsaved_links(tmp_path: P
     source_text = (
         "## REQ-2\n\nSIL: QM | Sec: false | Version: 1\n"
         "Parent: [REQ-1](/target.sysreq.md?version=1#REQ-1)\n\n"
-        "See [REQ-1](/target.sysreq.md?version=1#REQ-1).\n"
+        "See [REQ-1](/target.sysreq.md?version=1#REQ-1), [REQ-1][1], "
+        "and [REQ-1]:\n\n"
+        "[1]: /target.sysreq.md?version=1#REQ-1\n"
+        "[REQ-1]: /target.sysreq.md?version=1#REQ-1\n"
     )
     overlay = {source: source_text}
     result = _analyzer().rename(
@@ -78,8 +81,10 @@ def test_parameter_rename_updates_key_and_link_text_and_anchor(tmp_path: Path):
     source = tmp_path / "requirements.sysreq.md"
     source_text = (
         "## REQ-1\n\nSIL: QM | Sec: false | Version: 1\n\n"
-        "Uses [@old_name](/params.yaml?version=1#old_name) and [@old_name][speed].\n\n"
+        "Uses [@old_name](/params.yaml?version=1#old_name), [@old_name][speed], "
+        "and [@old_name]:\n\n"
         "[speed]: /params.yaml?version=1#old_name\n"
+        "[@old_name]: /params.yaml?version=1#old_name\n"
     )
     overlay = {source: source_text}
     result = _analyzer().rename(
@@ -89,9 +94,9 @@ def test_parameter_rename_updates_key_and_link_text_and_anchor(tmp_path: Path):
     assert _apply(target_text, result.changes[target.as_uri()]) == target_text.replace(
         "old_name", "new_name"
     )
-    assert _apply(source_text, result.changes[source.as_uri()]) == source_text.replace(
-        "old_name", "new_name"
-    )
+    actual_source = _apply(source_text, result.changes[source.as_uri()])
+    expected_source = source_text.replace("old_name", "new_name")
+    assert actual_source == expected_source, actual_source
 
 
 def test_parameter_rename_rejects_invalid_and_colliding_names(tmp_path: Path):

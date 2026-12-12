@@ -11,7 +11,12 @@ import re
 from lsprotocol import types as lsp
 
 from fire.lsp.conversion import from_lsp_position, to_lsp_range
-from fire.lsp.document_parser import Position, Range, parse_links
+from fire.lsp.document_parser import (
+    Position,
+    Range,
+    parse_link_definitions,
+    parse_links,
+)
 from fire.lsp.index import parameters_in, requirements_in
 from fire.lsp.link_index import PARAMETER, REQUIREMENT, LinkIndex, identify
 from fire.lsp.navigation import link_at
@@ -179,6 +184,14 @@ def _link_edits(
                 )
             else:
                 _add_edit(changes, path, link.text_range, new_name, content)
+            if link.usage is not None:
+                replacement = f"@{new_name}" if target.kind == PARAMETER else new_name
+                for definition in parse_link_definitions(content).values():
+                    label = " ".join(definition.label.split()).casefold()
+                    if definition.url == link.url and label == link.text.casefold():
+                        _add_edit(
+                            changes, path, definition.label_range, replacement, content
+                        )
             if link.anchor == target.name and link.anchor is not None:
                 offset = link.url.rfind("#") + 1
                 anchor_range = Range(
