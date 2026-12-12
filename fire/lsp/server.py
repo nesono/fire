@@ -99,6 +99,30 @@ def create_server(config: FireConfig | None = None) -> LanguageServer:
             return None
         return analyzer.hover(uri, text, params.position, document_overlay(documents))
 
+    @server.feature(lsp.TEXT_DOCUMENT_PREPARE_RENAME)
+    def prepare_rename(
+        params: lsp.PrepareRenameParams,
+    ) -> lsp.PrepareRenamePlaceholder | None:
+        documents = open_documents()
+        uri = params.text_document.uri
+        text = documents.get(uri)
+        if text is None:
+            return None
+        return analyzer.prepare_rename(
+            uri, text, params.position, document_overlay(documents)
+        )
+
+    @server.feature(lsp.TEXT_DOCUMENT_RENAME)
+    def rename(params: lsp.RenameParams) -> lsp.WorkspaceEdit | None:
+        documents = open_documents()
+        uri = params.text_document.uri
+        text = documents.get(uri)
+        if text is None:
+            return None
+        return analyzer.rename(
+            uri, text, params.position, params.new_name, document_overlay(documents)
+        )
+
     @server.feature(lsp.TEXT_DOCUMENT_DEFINITION)
     def definition(params: lsp.DefinitionParams) -> lsp.Location | None:
         documents = open_documents()

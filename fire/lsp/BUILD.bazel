@@ -140,6 +140,24 @@ py_library(
 )
 
 py_library(
+    name = "rename",
+    srcs = ["rename.py"],
+    deps = [
+        ":conversion",
+        ":document_parser",
+        ":index",
+        ":link_index",
+        ":navigation",
+        ":references",
+        ":uris",
+        ":workspace",
+        ":workspace_index",
+        "//fire/starlark:patterns",
+        "@pip//lsprotocol",
+    ],
+)
+
+py_library(
     name = "analysis",
     srcs = ["analysis.py"],
     deps = [
@@ -157,6 +175,7 @@ py_library(
         ":parameter_diagnostics",
         ":reference_diagnostics",
         ":references",
+        ":rename",
         ":symbol_search",
         ":symbols",
         ":unit_index",
@@ -211,6 +230,18 @@ py_test(
         ":hover",
         ":workspace",
         "//fire/starlark:config_models",
+        "@pip//pytest",
+    ],
+)
+
+py_test(
+    name = "rename_test",
+    size = "small",
+    srcs = ["rename_test.py"],
+    deps = [
+        ":analysis",
+        "//fire/starlark:config_models",
+        "@pip//lsprotocol",
         "@pip//pytest",
     ],
 )
