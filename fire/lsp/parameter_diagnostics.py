@@ -100,6 +100,15 @@ def _range_for(root: Any, path: list[Any], error_type: str) -> Range:
     located = located or locate(root, path[:1])
     if located is None:
         return _document_start(root)
+    if (
+        error_type == "missing"
+        and len(path) >= 3
+        and path[-3] == "columns"
+        and isinstance(path[-2], int)
+    ):
+        name = locate(root, [*path[:-1], "name"])
+        if name is not None:
+            return name.key or name.value
     wants_key = error_type in ("missing", "extra_forbidden") or not located.is_scalar
     return located.key if wants_key and located.key else located.value
 

@@ -135,6 +135,33 @@ class TestRootLevelErrors:
         assert diag.range == _at(text, "t_v1")
         assert "Row 0" in diag.message
 
+    def test_invalid_table_column_name_points_at_the_name(self):
+        text = (
+            "t_v1:\n  type: table\n  description: d\n  columns:\n"
+            "    - name: Bad Name\n      unit: m\n  rows:\n    - [1]\n"
+        )
+        (diag,) = diagnose_parameters(text)
+        assert diag.range == _at(text, "Bad Name")
+        assert "column" in diag.message.lower()
+
+    def test_missing_table_column_unit_points_at_the_column(self):
+        text = (
+            "t_v1:\n  type: table\n  description: d\n  columns:\n"
+            "    - name: x\n  rows:\n    - [1]\n"
+        )
+        (diag,) = diagnose_parameters(text)
+        assert diag.range == _at(text, "name")
+        assert "unit" in diag.message
+
+    def test_inconsistent_table_column_type_points_at_the_parameter(self):
+        text = (
+            "t_v1:\n  type: table\n  description: d\n  columns:\n"
+            "    - name: x\n      unit: m\n  rows:\n    - [1]\n    - [1.0]\n"
+        )
+        (diag,) = diagnose_parameters(text)
+        assert diag.range == _at(text, "t_v1")
+        assert "Inconsistent type" in diag.message
+
     def test_parameters_generating_the_same_identifier(self):
         text = _param("speed_v1") + _param(
             "speed_m_v1", "value: 1\n  unit: '1'\n  description: d"
