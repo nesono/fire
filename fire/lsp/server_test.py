@@ -212,6 +212,15 @@ def _definition(client: _Client, uri: str, line: int, character: int):
     return client.receive_until(lambda m: m.get("id") == 99)["result"]
 
 
+def _hover(client: _Client, uri: str, line: int, character: int):
+    params = {
+        "textDocument": {"uri": uri},
+        "position": {"line": line, "character": character},
+    }
+    client.send({"id": 98, "method": "textDocument/hover", "params": params})
+    return client.receive_until(lambda m: m.get("id") == 98)["result"]
+
+
 class TestDefinition:
     def test_link_jumps_to_the_parameter_on_disk(self, client, workspace):
         (workspace / "p.yaml").write_text("y_v1:\n  value: 0\n" + _PARAMS)
@@ -232,6 +241,24 @@ class TestDefinition:
     def test_no_definition_off_a_link(self, client, workspace):
         uri = _open_linking_document(client, workspace)
         assert _definition(client, uri, 0, 1) is None
+
+
+class TestHover:
+    def test_requirement_link_returns_markdown(self, client, workspace):
+        (workspace / "target.sysreq.md").write_text(
+            "## REQ-2\n\nSIL: QM | Sec: false | Version: 3\n\nThe brake must stop.\n"
+        )
+        _initialize(client)
+        uri = (workspace / "source.sysreq.md").as_uri()
+        _open(
+            client,
+            uri,
+            "## REQ-1\n\nSIL: QM | Sec: false | Version: 1\n\n[REQ-2](/target.sysreq.md?version=3#REQ-2)\n",
+        )
+        result = _hover(client, uri, 4, 5)
+        assert result["contents"]["kind"] == "markdown"
+        assert "REQ-2" in result["contents"]["value"]
+        assert "The brake must stop." in result["contents"]["value"]
 
 
 class TestCodeActions:
