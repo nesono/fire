@@ -6,20 +6,22 @@ server are distributed separately.
 ## Install
 
 1. Install Python 3.11 or newer and pipx.
-2. Install the server from the matching GitHub release wheel (replace the example
-   version with the release you want):
+2. Install the server from PyPI:
 
    ```sh
-   VERSION=0.6.2
-   pipx install "https://github.com/nesono/fire/releases/download/v${VERSION}/fire_requirements_lsp-${VERSION}-py3-none-any.whl"
+   pipx install fire-lsp
    ```
 
-3. Download the `fire-requirements-<version>.vsix` asset from the matching
-   [FIRE GitHub release](https://github.com/nesono/fire/releases) and install it:
+   To pin a release, use `pipx install fire-lsp==0.7.0`.
+
+3. Install **FIRE Requirements** from the VS Code Marketplace, or use:
 
    ```sh
-   code --install-extension fire-requirements-<version>.vsix
+   code --install-extension nesono.fire-requirements
    ```
+
+The matching VSIX is also available on the
+[FIRE GitHub release](https://github.com/nesono/fire/releases).
 
 Open a Bazel workspace containing `MODULE.bazel`, `WORKSPACE`, or
 `WORKSPACE.bazel`. The extension starts `fire-ls` for Markdown and YAML files;

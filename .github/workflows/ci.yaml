@@ -159,6 +159,7 @@ jobs:
         run: |
           python -m pip install build
           python -m build --wheel --outdir dist
+          test -f dist/fire_lsp-*.whl
           python -m venv "$RUNNER_TEMP/fire-ls-venv"
           "$RUNNER_TEMP/fire-ls-venv/bin/pip" install -c requirements-lsp.txt dist/*.whl
           cd "$RUNNER_TEMP"
@@ -177,10 +178,11 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: editors/vscode/package-lock.json
 
       - run: npm ci
       - run: npm run check
+      - run: npm run check-publish
       - run: npm run package -- --out "$RUNNER_TEMP/fire-requirements.vsix"

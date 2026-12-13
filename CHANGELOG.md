@@ -7,6 +7,8 @@ Releases up to and including 0.6.1 are described in the
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-13
+
 ### Breaking changes
 
 Validation is stricter. Projects that built with 0.6.1 can fail with these
@@ -53,9 +55,10 @@ changes; each entry says what to change.
 
 ### Added
 
-- `fire-ls` is packaged as a Python wheel and the VS Code extension as a VSIX;
-  both are attached to GitHub releases. Editor setup for Neovim, Helix, Emacs and
-  VS Code is documented. (#341)
+- `fire-ls` is packaged as the `fire-lsp` Python wheel and the VS Code extension
+  as a VSIX; both are attached to GitHub releases, with the wheel published to
+  PyPI and the extension to the VS Code Marketplace. Editor setup for Neovim,
+  Helix, Emacs and VS Code is documented. (#341)
 - The language server debounces rapid edits, refreshes diagnostics for changed
   documents and their dependents, and keeps serving diagnostics if one document
   analysis fails. Definition results preserve symlinked workspace paths. (#340)
@@ -91,4 +94,5 @@ changes; each entry says what to change.
 - The release workflow opens the Bazel Central Registry pull request against
   the upstream registry. (#291)
 
-[Unreleased]: https://github.com/nesono/fire/compare/0.6.1...main
+[Unreleased]: https://github.com/nesono/fire/compare/v0.7.0...main
+[0.7.0]: https://github.com/nesono/fire/compare/0.6.1...v0.7.0

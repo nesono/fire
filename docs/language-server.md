@@ -7,13 +7,14 @@ currently publishes diagnostics for requirement documents (`.sysreq.md`,
 
 ## Installing and running
 
-Install the server without checking out the repository (Python 3.11+). For a
-release wheel, replace the example version with the release you want:
+Install the server without checking out the repository (Python 3.11+):
 
 ```bash
-VERSION=0.6.2
-pipx install "https://github.com/nesono/fire/releases/download/v${VERSION}/fire_requirements_lsp-${VERSION}-py3-none-any.whl"
+pipx install fire-lsp
 ```
+
+To pin a specific version, use `pipx install fire-lsp==0.7.0`. The same wheel is
+also available on the matching [GitHub release](https://github.com/nesono/fire/releases).
 
 For development, install directly from the repository:
 
@@ -21,8 +22,9 @@ For development, install directly from the repository:
 pipx install git+https://github.com/nesono/fire.git
 ```
 
-Both provide the `fire-ls` command. The VS Code extension is distributed as a
-VSIX asset on the matching [GitHub release](https://github.com/nesono/fire/releases).
+Both provide the `fire-ls` command. The VS Code extension is available on the
+Marketplace and as a VSIX asset on the matching
+[GitHub release](https://github.com/nesono/fire/releases).
 
 For development, build the server from this checkout and run it on stdio:
 
@@ -52,12 +54,14 @@ to `cmd`. `"yaml"` is only needed for parameter files, see below.
 
 ## VS Code
 
-Download the `fire-requirements-<version>.vsix` asset from the matching
-[GitHub release](https://github.com/nesono/fire/releases), then install it:
+Install **FIRE Requirements** from the VS Code Marketplace, or run:
 
 ```bash
-code --install-extension fire-requirements-<version>.vsix
+code --install-extension nesono.fire-requirements
 ```
+
+Alternatively, download and install the `fire-requirements-<version>.vsix` asset
+from the matching [GitHub release](https://github.com/nesono/fire/releases).
 
 Install the `fire-ls` command as described above. The extension starts it for
 Markdown and YAML files; FIRE ignores unrelated files. Configure
