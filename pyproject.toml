@@ -3,7 +3,7 @@ requires = ["setuptools>=77.0.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "fire-requirements-lsp"
+name = "fire-lsp"
 version = "0.6.1"
 description = "Language server for FIRE requirements and parameter files"
 readme = "docs/language-server.md"

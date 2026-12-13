@@ -159,6 +159,7 @@ jobs:
         run: |
           python -m pip install build
           python -m build --wheel --outdir dist
+          test -f dist/fire_lsp-*.whl
           python -m venv "$RUNNER_TEMP/fire-ls-venv"
           "$RUNNER_TEMP/fire-ls-venv/bin/pip" install -c requirements-lsp.txt dist/*.whl
           cd "$RUNNER_TEMP"

@@ -12,7 +12,7 @@ release wheel, replace the example version with the release you want:
 
 ```bash
 VERSION=0.6.2
-pipx install "https://github.com/nesono/fire/releases/download/v${VERSION}/fire_requirements_lsp-${VERSION}-py3-none-any.whl"
+pipx install "https://github.com/nesono/fire/releases/download/v${VERSION}/fire_lsp-${VERSION}-py3-none-any.whl"
 ```
 
 For development, install directly from the repository:

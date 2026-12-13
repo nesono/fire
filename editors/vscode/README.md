@@ -11,7 +11,7 @@ server are distributed separately.
 
    ```sh
    VERSION=0.6.2
-   pipx install "https://github.com/nesono/fire/releases/download/v${VERSION}/fire_requirements_lsp-${VERSION}-py3-none-any.whl"
+   pipx install "https://github.com/nesono/fire/releases/download/v${VERSION}/fire_lsp-${VERSION}-py3-none-any.whl"
    ```
 
 3. Install **FIRE Requirements** from the VS Code Marketplace, or use:
