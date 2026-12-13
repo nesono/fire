@@ -144,3 +144,43 @@ jobs:
           export BAZEL_EXTRA_OPTS="--config=ci --repository_cache=$HOME/.cache/bazel-repo"
           cd integration_test
           ./run.sh --python-version ${{ matrix.python-version }}
+
+  standalone-python-package:
+    name: Standalone fire-ls Package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Build and install wheel outside the checkout
+        run: |
+          python -m pip install build
+          python -m build --wheel --outdir dist
+          python -m venv "$RUNNER_TEMP/fire-ls-venv"
+          "$RUNNER_TEMP/fire-ls-venv/bin/pip" install -c requirements-lsp.txt dist/*.whl
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/fire-ls-venv/bin/fire-ls" --help
+          "$RUNNER_TEMP/fire-ls-venv/bin/python" -c \
+            'from fire.starlark.config_models import load_config; assert load_config().document_types'
+
+  vscode-extension:
+    name: VS Code Extension
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: editors/vscode
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: editors/vscode/package-lock.json
+
+      - run: npm ci
+      - run: npm run check
+      - run: npm run package -- --out "$RUNNER_TEMP/fire-requirements.vsix"

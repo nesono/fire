@@ -5,30 +5,100 @@ currently publishes diagnostics for requirement documents (`.sysreq.md`,
 `.swreq.md`, `.regreq.md` and custom suffixes from `fire_config.yaml`). See
 [the design](design/language-server.md) for what is planned.
 
-## Running
+## Installing and running
 
-Build the server from this repository and start it on stdio:
+Install the server without checking out the repository (Python 3.11+). For a
+release wheel, replace the example version with the release you want:
+
+```bash
+VERSION=0.6.2
+pipx install "https://github.com/nesono/fire/releases/download/v${VERSION}/fire_requirements_lsp-${VERSION}-py3-none-any.whl"
+```
+
+For development, install directly from the repository:
+
+```bash
+pipx install git+https://github.com/nesono/fire.git
+```
+
+Both provide the `fire-ls` command. The VS Code extension is distributed as a
+VSIX asset on the matching [GitHub release](https://github.com/nesono/fire/releases).
+
+For development, build the server from this checkout and run it on stdio:
 
 ```bash
 bazel build //fire/lsp:fire_ls
 bazel-bin/fire/lsp/fire_ls [--config path/to/fire_config.yaml]
 ```
 
-Without Bazel, install the pinned packages from `requirements.txt` and run
-`python -m fire.lsp` with the repository root on `PYTHONPATH`.
+Without Bazel, install the server-only pinned dependencies with
+`pip install -r requirements-lsp.txt` and run `python -m fire.lsp` from the
+repository root. `fire-ls` and `python -m fire.lsp` both accept
+`--config path/to/fire_config.yaml`; without it they use FIRE's built-in defaults.
 
 ## Neovim (0.11+)
 
 ```lua
 vim.lsp.config("fire_ls", {
-  cmd = { "/absolute/path/to/fire/bazel-bin/fire/lsp/fire_ls" },
+  cmd = { "fire-ls" },
   filetypes = { "markdown", "yaml" },
-  root_markers = { "MODULE.bazel" },
+  root_markers = { "MODULE.bazel", "WORKSPACE", "WORKSPACE.bazel" },
 })
 vim.lsp.enable("fire_ls")
 ```
 
-`"yaml"` is only needed for parameter files, see below.
+To pass a workspace config, add `"--config", "/absolute/path/to/fire_config.yaml"`
+to `cmd`. `"yaml"` is only needed for parameter files, see below.
+
+## VS Code
+
+Download the `fire-requirements-<version>.vsix` asset from the matching
+[GitHub release](https://github.com/nesono/fire/releases), then install it:
+
+```bash
+code --install-extension fire-requirements-<version>.vsix
+```
+
+Install the `fire-ls` command as described above. The extension starts it for
+Markdown and YAML files; FIRE ignores unrelated files. Configure
+`fire.configPath` to use a workspace `fire_config.yaml`, or set
+`fire.server.command` and `fire.server.args` to use a custom server command.
+Reload the VS Code window after changing these settings.
+
+## Helix
+
+Add the server command and enable it for Markdown and YAML in `languages.toml`:
+
+```toml
+[language-server.fire-ls]
+command = "fire-ls"
+# Optional workspace config:
+args = ["--config", "fire_config.yaml"]
+
+[[language]]
+name = "markdown"
+language-servers = ["fire-ls"]
+
+[[language]]
+name = "yaml"
+language-servers = ["fire-ls"]
+```
+
+Merge `fire-ls` into your existing language entries so other language servers
+remain enabled. For custom suffixes, ensure Helix assigns the files to Markdown.
+
+## Emacs (Eglot)
+
+Install `fire-ls`, then add this to your Emacs configuration:
+
+```elisp
+(with-eval-after-load 'eglot
+  (add-to-list 'eglot-server-programs
+               '((markdown-mode yaml-mode) . ("fire-ls"))))
+```
+
+For a custom config, add `"--config" "path/to/fire_config.yaml"` to the command
+list. Start Eglot with `M-x eglot` in a requirement or parameter buffer.
 
 Documents whose file name does not end in a configured document-type suffix are
 ignored, so other Markdown files are unaffected.
