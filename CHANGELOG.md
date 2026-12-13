@@ -7,6 +7,11 @@ Releases up to and including 0.6.1 are described in the
 
 ## [Unreleased]
 
+### Fixed
+
+- The VS Code extension starts `fire-ls` without an unsupported `--stdio`
+  argument, allowing diagnostics and navigation to work.
+
 ## [0.7.0] - 2026-12-13
 
 ### Breaking changes

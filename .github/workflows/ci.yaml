@@ -182,7 +182,18 @@ jobs:
           cache: npm
           cache-dependency-path: editors/vscode/package-lock.json
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install the language server
+        run: |
+          python -m venv "$RUNNER_TEMP/fire-lsp-vscode"
+          "$RUNNER_TEMP/fire-lsp-vscode/bin/pip" install -c ../../requirements-lsp.txt ../..
+          echo "$RUNNER_TEMP/fire-lsp-vscode/bin" >> "$GITHUB_PATH"
+
       - run: npm ci
       - run: npm run check
       - run: npm run check-publish
+      - run: xvfb-run -a npm test
       - run: npm run package -- --out "$RUNNER_TEMP/fire-requirements.vsix"
