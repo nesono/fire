@@ -4,7 +4,6 @@ import {
   LanguageClient,
   LanguageClientOptions,
   ServerOptions,
-  TransportKind,
 } from "vscode-languageclient/node";
 
 let client: LanguageClient | undefined;
@@ -25,10 +24,10 @@ async function startClient(context: vscode.ExtensionContext): Promise<void> {
   const settings = vscode.workspace.getConfiguration("fire");
   const command = settings.get<string>("server.command", "fire-ls");
   const args = serverArguments(folder);
+  // Explicit stdio transport makes vscode-languageclient append an unsupported --stdio flag.
   const serverOptions: ServerOptions = {
     command,
     args,
-    transport: TransportKind.stdio,
     options: { cwd: folder?.uri.fsPath },
   };
   const clientOptions: LanguageClientOptions = {

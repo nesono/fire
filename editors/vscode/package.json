@@ -33,6 +33,7 @@
   "scripts": {
     "compile": "esbuild src/extension.ts --bundle --platform=node --format=cjs --external:vscode --outfile=dist/extension.js",
     "check": "tsc --noEmit",
+    "test": "npm run compile && node test/run.js",
     "check-publish": "node -e \"const { execFileSync } = require('node:child_process'); if (!execFileSync('vsce', ['publish', '--help'], { encoding: 'utf8' }).includes('--oidc')) process.exit(1)\"",
     "vscode:prepublish": "npm run compile",
     "package": "vsce package"
@@ -43,6 +44,7 @@
   "devDependencies": {
     "@types/node": "^20.17.0",
     "@types/vscode": "^1.85.0",
+    "@vscode/test-electron": "3.1.0",
     "@vscode/vsce": "4.1.1",
     "esbuild": "^0.24.0",
     "typescript": "^5.7.2"

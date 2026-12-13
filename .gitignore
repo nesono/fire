@@ -10,6 +10,7 @@ __pycache__/
 
 # IDEs
 .vscode/
+.vscode-test/
 .idea/
 *.swp
 *.swo
