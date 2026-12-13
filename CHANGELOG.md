@@ -53,6 +53,9 @@ changes; each entry says what to change.
 
 ### Added
 
+- The language server debounces rapid edits, refreshes diagnostics for changed
+  documents and their dependents, and keeps serving diagnostics if one document
+  analysis fails. Definition results preserve symlinked workspace paths. (#340)
 - The language server can rename requirement IDs and parameter names across the
   workspace, including links in unsaved documents. (#337)
 - Reference-style shortcut links followed by a colon are resolved when a matching

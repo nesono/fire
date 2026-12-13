@@ -7,6 +7,7 @@ import pytest
 
 from fire.lsp.diagnostic import Severity
 from fire.lsp.document_parser import Position, Range
+import fire.lsp.reference_diagnostics as diagnostics
 from fire.lsp.reference_diagnostics import ReferenceChecker
 from fire.lsp.workspace import Workspace
 
@@ -38,6 +39,28 @@ def _codes(checker, text: str) -> list[tuple[str, Severity]]:
 
 
 class TestParameterReferences:
+    def test_parsed_target_is_cached_until_its_content_changes(
+        self, tmp_path, monkeypatch
+    ):
+        path = tmp_path / "params.yaml"
+        path.write_text("x_v1:\n  value: 1\n")
+        checker = ReferenceChecker(Workspace(tmp_path), _SUFFIXES)
+        original = diagnostics.parameters_in
+        calls = 0
+
+        def counted(text):
+            nonlocal calls
+            calls += 1
+            return original(text)
+
+        monkeypatch.setattr(diagnostics, "parameters_in", counted)
+        checker.diagnose(_param(1, path="/params.yaml", name="x"))
+        checker.diagnose(_param(1, path="/params.yaml", name="x"))
+        assert calls == 1
+        path.write_text("x_v1:\n  value: 2\n")
+        checker.diagnose(_param(1, path="/params.yaml", name="x"))
+        assert calls == 2
+
     def test_existing_parameter_version(self, checker):
         assert checker.diagnose(f"See {_param(2)}.") == []
 

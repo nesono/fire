@@ -127,9 +127,32 @@ class TestServer:
         )
         assert _diagnostics(client)["diagnostics"] == []
 
+    def test_rapid_changes_do_not_publish_intermediate_diagnostics(self, client):
+        _initialize(client)
+        uri = "file:///repo/a.sysreq.md"
+        valid = "## REQ-1\n\nSIL: QM | Sec: false | Version: 1\n"
+        _open(client, uri, _BAD_SIL)
+        _diagnostics(client)
+        for version, text in ((2, valid), (3, _BAD_SIL)):
+            client.send(
+                {
+                    "method": "textDocument/didChange",
+                    "params": {
+                        "textDocument": {"uri": uri, "version": version},
+                        "contentChanges": [{"text": text}],
+                    },
+                }
+            )
+        with pytest.raises(queue.Empty):
+            client._messages.get(timeout=0.25)
+
 
 _LINKING = (
     "## REQ-1\n\nSIL: QM | Sec: false | Version: 1\n\n[@x](/p.yaml?version=1#x)\n"
+)
+_REFERENCE_LINKING = (
+    "## REQ-1\n\nSIL: QM | Sec: false | Version: 1\n\nUses [@x]:\n\n"
+    "[@x]: /p.yaml?version=1#x\n"
 )
 _PARAMS = "x_v1:\n  value: 1\n  unit: m\n  description: d\n"
 
@@ -176,6 +199,21 @@ class TestRefresh:
             }
         )
         assert _diagnostics_for(client, uri) == []
+
+    def test_reference_style_target_changes_refresh_dependents(self, client, workspace):
+        target = workspace / "p.yaml"
+        target.write_text(_PARAMS)
+        _initialize(client)
+        uri = (workspace / "a.sysreq.md").as_uri()
+        _open(client, uri, _REFERENCE_LINKING)
+        target.write_text("y_v1:\n  value: 1\n  unit: m\n  description: d\n")
+        client.send(
+            {
+                "method": "workspace/didChangeWatchedFiles",
+                "params": {"changes": [{"uri": target.as_uri(), "type": 2}]},
+            }
+        )
+        assert _diagnostics_for(client, uri) == ["FIRE013"]
 
     def test_watching_is_registered_when_the_client_supports_it(self, client):
         capabilities = {

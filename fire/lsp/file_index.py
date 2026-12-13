@@ -9,6 +9,7 @@ mistaken for what is on disk.
 
 from __future__ import annotations
 
+import logging
 import os
 from abc import ABC, abstractmethod
 from collections.abc import Iterator, Mapping
@@ -18,6 +19,7 @@ from typing import Final, Generic, TypeVar
 
 T = TypeVar("T")
 
+_LOGGER = logging.getLogger(__name__)
 _IGNORED_NAMES: Final = ("node_modules", "__pycache__")
 
 
@@ -34,7 +36,10 @@ def _is_ignored(name: str) -> bool:
 def _read(path: Path) -> str | None:
     try:
         return path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return None
     except (OSError, UnicodeDecodeError):
+        _LOGGER.exception("Unable to read indexed file %s", path)
         return None
 
 

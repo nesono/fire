@@ -7,6 +7,9 @@ while version differences on requirement links are only warnings.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+from pathlib import Path
+
 from fire.lsp.diagnostic import Diagnostic, error, warning
 from fire.lsp.document_parser import Link, parse_links
 from fire.lsp.index import (
@@ -19,17 +22,51 @@ from fire.lsp.link_diagnostics import is_checked_link, is_parameter_link
 from fire.lsp.workspace import Workspace
 
 
-class _Targets:
-    """Reads and parses each link target at most once per analysis."""
+@dataclass
+class _ParsedTarget:
+    text: str
+    parameters: dict[str, ParameterInfo] | None = None
+    requirements: dict[str, RequirementInfo] | None = None
 
-    def __init__(self, workspace: Workspace) -> None:
+
+class _Targets:
+    """Read target content once per analysis and reuse its parsed indexes."""
+
+    def __init__(self, workspace: Workspace, parsed: dict[str, _ParsedTarget]) -> None:
         self._workspace = workspace
+        self._parsed = parsed
         self._texts: dict[str, str | None] = {}
 
     def text(self, path: str) -> str | None:
         if path not in self._texts:
             self._texts[path] = self._workspace.read(path)
         return self._texts[path]
+
+    def data(self, path: str) -> _ParsedTarget | None:
+        text = self.text(path)
+        if text is None:
+            return None
+        data = self._parsed.get(path)
+        if data is None or data.text != text:
+            data = _ParsedTarget(text)
+            self._parsed[path] = data
+        return data
+
+    def parameters(self, path: str) -> dict[str, ParameterInfo] | None:
+        data = self.data(path)
+        if data is None:
+            return None
+        if data.parameters is None:
+            data.parameters = parameters_in(data.text)
+        return data.parameters
+
+    def requirements(self, path: str) -> dict[str, RequirementInfo] | None:
+        data = self.data(path)
+        if data is None:
+            return None
+        if data.requirements is None:
+            data.requirements = requirements_in(data.text)
+        return data.requirements
 
 
 def _stale_or_future(
@@ -46,12 +83,12 @@ def _stale_or_future(
 
 
 def _parameter_diagnostics(link: Link, targets: _Targets) -> list[Diagnostic]:
-    text = targets.text(link.path)
-    if text is None:
+    parameters = targets.parameters(link.path)
+    if parameters is None:
         message = f"Parameter file does not exist: {link.path}"
         return [error(link.url_range, "FIRE012", message)]
     name = link.anchor or link.text[1:]
-    info: ParameterInfo | None = parameters_in(text).get(name)
+    info = parameters.get(name)
     if info is None:
         message = f"Parameter '{name}' not found in {link.path}"
         return [error(link.text_range, "FIRE013", message)]
@@ -70,13 +107,13 @@ def _parameter_diagnostics(link: Link, targets: _Targets) -> list[Diagnostic]:
 def _requirement_diagnostics(
     link: Link, targets: _Targets, suffixes: tuple[str, ...]
 ) -> list[Diagnostic]:
-    text = targets.text(link.path)
-    if text is None:
+    if targets.text(link.path) is None:
         message = f"Requirement file does not exist: {link.path}"
         return [error(link.url_range, "FIRE012", message)]
     if not link.path.endswith(suffixes):
         return []
-    info: RequirementInfo | None = requirements_in(text).get(link.text)
+    requirements = targets.requirements(link.path)
+    info = requirements.get(link.text)
     if info is None:
         message = f"Requirement file {link.path} does not contain ID '{link.text}'"
         return [error(link.text_range, "FIRE013", message)]
@@ -93,9 +130,27 @@ class ReferenceChecker:
     def __init__(self, workspace: Workspace, suffixes: tuple[str, ...]) -> None:
         self._workspace = workspace
         self._suffixes = suffixes
+        self._parsed: dict[str, _ParsedTarget] = {}
+
+    def update_workspace(self, workspace: Workspace) -> None:
+        """Use the latest open-document overlay while keeping parsed targets."""
+        self._workspace = workspace
+
+    def invalidate_paths(self, paths: set[Path]) -> None:
+        """Discard parsed targets named by watched-file notifications."""
+        changed = {path.resolve() for path in paths}
+        for link_path in list(self._parsed):
+            target = (self._workspace.root / link_path.lstrip("/")).resolve()
+            aliases = {target}
+            if target.suffix == ".yaml":
+                aliases.add(target.with_name(f"{target.stem}_validated.yaml"))
+                if target.stem.endswith("_validated"):
+                    aliases.add(target.with_name(f"{target.stem[:-10]}.yaml"))
+            if aliases & changed:
+                self._parsed.pop(link_path, None)
 
     def diagnose(self, text: str) -> list[Diagnostic]:
-        targets = _Targets(self._workspace)
+        targets = _Targets(self._workspace, self._parsed)
         diagnostics: list[Diagnostic] = []
         for link in parse_links(text):
             if is_checked_link(link) and link.path.startswith("/"):
@@ -106,15 +161,15 @@ class ReferenceChecker:
         """The newest version of the parameter or requirement *link* points at."""
         if not (is_checked_link(link) and link.path.startswith("/")):
             return None
-        text = self._workspace.read(link.path)
-        if text is None:
-            return None
+        targets = _Targets(self._workspace, self._parsed)
         if is_parameter_link(link):
-            info = parameters_in(text).get(link.anchor or link.text[1:])
+            parameters = targets.parameters(link.path)
+            info = parameters.get(link.anchor or link.text[1:]) if parameters else None
             return max(info.versions) if info and info.versions else None
         if not link.path.endswith(self._suffixes):
             return None
-        requirement = requirements_in(text).get(link.text)
+        requirements = targets.requirements(link.path)
+        requirement = requirements.get(link.text) if requirements else None
         return requirement.version if requirement else None
 
     def _diagnose_link(self, link: Link, targets: _Targets) -> list[Diagnostic]:

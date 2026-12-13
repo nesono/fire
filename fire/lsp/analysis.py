@@ -22,6 +22,8 @@ from fire.lsp.conversion import (
 )
 from fire.lsp.diagnostics import diagnose_requirements
 from fire.lsp.document_parser import Range as ParsedRange
+from fire.lsp.document_parser import parse_links
+from fire.lsp.link_diagnostics import is_checked_link
 from fire.lsp.link_index import LinkIndex
 from fire.lsp.link_completion import link_candidates
 from fire.lsp.link_insertion import link_insertion_candidates
@@ -66,6 +68,18 @@ def _root_of(path: Path) -> Path | None:
     return root.resolve() if root else None
 
 
+def _links_to_changed_file(root: Path, link_path: str, changed: set[Path]) -> bool:
+    if not link_path.startswith("/"):
+        return False
+    target = (root / link_path[1:]).resolve()
+    if not target.is_relative_to(root.resolve()):
+        return False
+    candidates = {target}
+    if target.suffix == _YAML_SUFFIX:
+        candidates.add(target.with_name(f"{target.stem}_validated{_YAML_SUFFIX}"))
+    return bool(candidates & changed)
+
+
 def _repository_path(document: Path, workspace: Workspace | None, link: str) -> str:
     """Prefix *link* with ``/``.
 
@@ -93,18 +107,64 @@ class Analyzer:
         self._suffixes = tuple(dt.suffix for dt in config.document_types.values())
         self._indexes: dict[Path, WorkspaceIndex] = {}
         self._link_indexes: dict[Path, LinkIndex] = {}
+        self._reference_checkers: dict[Path, ReferenceChecker] = {}
+        self._workspace_disk_caches: dict[
+            Path, dict[Path, tuple[tuple[int, int], str]]
+        ] = {}
         self._target_indexes: dict[Path, LinkTargetIndex] = {}
         self._unit_indexes: dict[Path, UnitIndex] = {}
 
     def _workspace(self, path: Path, overlay: Mapping[Path, str]) -> Workspace | None:
         root = find_workspace_root(path)
-        return Workspace(root, overlay) if root else None
+        if root is None:
+            return None
+        key = root.resolve()
+        cache = self._workspace_disk_caches.setdefault(key, {})
+        return Workspace(root, overlay, cache)
 
     def _references(
         self, path: Path, overlay: Mapping[Path, str]
     ) -> ReferenceChecker | None:
         workspace = self._workspace(path, overlay)
-        return ReferenceChecker(workspace, self._suffixes) if workspace else None
+        if workspace is None:
+            return None
+        checker = self._reference_checkers.get(workspace.root)
+        if checker is None:
+            checker = ReferenceChecker(workspace, self._suffixes)
+            self._reference_checkers[workspace.root] = checker
+        else:
+            checker.update_workspace(workspace)
+        return checker
+
+    def depends_on(self, uri: str, text: str, changed_paths: set[Path]) -> bool:
+        path = uri_to_path(uri)
+        root = find_workspace_root(path) if path else None
+        if root is None:
+            return False
+        changed = {changed_path.resolve() for changed_path in changed_paths}
+        return any(
+            is_checked_link(link) and _links_to_changed_file(root, link.path, changed)
+            for link in parse_links(text)
+        )
+
+    def invalidate(self, paths: Iterable[Path]) -> None:
+        """Invalidate cached disk targets after watched-file notifications."""
+        grouped: dict[Path, set[Path]] = {}
+        for path in paths:
+            root = find_workspace_root(path)
+            if root:
+                grouped.setdefault(root.resolve(), set()).add(path.resolve())
+        for root, changed in grouped.items():
+            cache = self._workspace_disk_caches.get(root, {})
+            for path in changed:
+                cache.pop(path, None)
+                if path.suffix == _YAML_SUFFIX:
+                    cache.pop(path.with_name(f"{path.stem}_validated.yaml"), None)
+                    if path.stem.endswith("_validated"):
+                        cache.pop(path.with_name(f"{path.stem[:-10]}.yaml"), None)
+            checker = self._reference_checkers.get(root)
+            if checker:
+                checker.invalidate_paths(changed)
 
     def diagnose(
         self, uri: str, text: str, overlay: Mapping[Path, str] | None = None
@@ -282,7 +342,7 @@ class Analyzer:
         if target is None:
             return None
         return lsp.Location(
-            uri=target.path.as_uri(),
+            uri=workspace.display_path(target.path).as_uri(),
             range=to_lsp_range(target.range, target.text.split("\n")),
         )
 
@@ -388,7 +448,8 @@ class Analyzer:
         if located is None or found is None:
             return None
         return lsp.Location(
-            located[0].as_uri(), to_lsp_range(found, located[1].split("\n"))
+            workspace.display_path(located[0]).as_uri(),
+            to_lsp_range(found, located[1].split("\n")),
         )
 
     def _reference_locations(
