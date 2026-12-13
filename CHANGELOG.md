@@ -54,8 +54,9 @@ changes; each entry says what to change.
 ### Added
 
 - `fire-ls` is packaged as a Python wheel and the VS Code extension as a VSIX;
-  both are attached to GitHub releases. Editor setup for Neovim, Helix, Emacs and
-  VS Code is documented. (#341)
+  both are attached to GitHub releases, and the extension is published to the
+  VS Code Marketplace. Editor setup for Neovim, Helix, Emacs and VS Code is
+  documented. (#341)
 - The language server debounces rapid edits, refreshes diagnostics for changed
   documents and their dependents, and keeps serving diagnostics if one document
   analysis fails. Definition results preserve symlinked workspace paths. (#340)

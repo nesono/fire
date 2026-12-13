@@ -12,7 +12,7 @@ on:
 
 jobs:
   upload-tarball:
-    name: Upload Source Tarball
+    name: Build and upload release artifacts
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -21,6 +21,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.version }}
 
       - name: Get release version
         id: get_version
@@ -58,7 +60,7 @@ jobs:
       - name: Set up Node for VS Code extension
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: editors/vscode/package-lock.json
 
@@ -68,7 +70,7 @@ jobs:
           VERSION_NUM=${VERSION#v}
           cd editors/vscode
           npm ci
-          npm version "$VERSION_NUM" --no-git-tag-version --ignore-scripts
+          npm version "$VERSION_NUM" --no-git-tag-version --ignore-scripts --allow-same-version
           npm run package -- --out "../../fire-requirements-${VERSION_NUM}.vsix"
 
       - name: Upload release artifacts
@@ -82,6 +84,48 @@ jobs:
             dist/*.whl \
             "fire-requirements-${VERSION_NUM}.vsix" \
             --clobber
+
+  publish-to-vscode-marketplace:
+    name: Publish VS Code extension to Marketplace
+    needs: upload-tarball
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout release tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.upload-tarball.outputs.version }}
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: editors/vscode/package-lock.json
+
+      - name: Install publishing tool
+        working-directory: editors/vscode
+        run: npm ci
+
+      - name: Download release VSIX
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ needs.upload-tarball.outputs.version }}
+        run: |
+          VERSION_NUM=${RELEASE_VERSION#v}
+          gh release download "$RELEASE_VERSION" \
+            --pattern "fire-requirements-${VERSION_NUM}.vsix" \
+            --dir "$RUNNER_TEMP"
+
+      - name: Publish release VSIX
+        working-directory: editors/vscode
+        env:
+          RELEASE_VERSION: ${{ needs.upload-tarball.outputs.version }}
+        run: |
+          VERSION_NUM=${RELEASE_VERSION#v}
+          npx vsce publish --oidc --packagePath "$RUNNER_TEMP/fire-requirements-${VERSION_NUM}.vsix"
 
   publish-to-bcr:
     name: Create BCR Pull Request

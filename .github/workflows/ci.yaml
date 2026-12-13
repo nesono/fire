@@ -177,10 +177,11 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: editors/vscode/package-lock.json
 
       - run: npm ci
       - run: npm run check
+      - run: npm run check-publish
       - run: npm run package -- --out "$RUNNER_TEMP/fire-requirements.vsix"

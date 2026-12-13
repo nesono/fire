@@ -14,12 +14,14 @@ server are distributed separately.
    pipx install "https://github.com/nesono/fire/releases/download/v${VERSION}/fire_requirements_lsp-${VERSION}-py3-none-any.whl"
    ```
 
-3. Download the `fire-requirements-<version>.vsix` asset from the matching
-   [FIRE GitHub release](https://github.com/nesono/fire/releases) and install it:
+3. Install **FIRE Requirements** from the VS Code Marketplace, or use:
 
    ```sh
-   code --install-extension fire-requirements-<version>.vsix
+   code --install-extension nesono.fire-requirements
    ```
+
+The matching VSIX is also available on the
+[FIRE GitHub release](https://github.com/nesono/fire/releases).
 
 Open a Bazel workspace containing `MODULE.bazel`, `WORKSPACE`, or
 `WORKSPACE.bazel`. The extension starts `fire-ls` for Markdown and YAML files;
