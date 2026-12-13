@@ -85,6 +85,28 @@ jobs:
             "fire-requirements-${VERSION_NUM}.vsix" \
             --clobber
 
+  publish-to-pypi:
+    name: Publish Python wheel to PyPI
+    needs: upload-tarball
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Download release wheel
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_VERSION: ${{ needs.upload-tarball.outputs.version }}
+        run: |
+          VERSION_NUM=${RELEASE_VERSION#v}
+          gh release download "$RELEASE_VERSION" \
+            --pattern "fire_lsp-${VERSION_NUM}-py3-none-any.whl" \
+            --dir dist
+
+      - name: Publish wheel to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+
   publish-to-vscode-marketplace:
     name: Publish VS Code extension to Marketplace
     needs: upload-tarball

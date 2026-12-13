@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fire-lsp"
-version = "0.6.1"
+version = "0.7.0"
 description = "Language server for FIRE requirements and parameter files"
 readme = "docs/language-server.md"
 license = "MIT"

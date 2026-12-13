@@ -6,13 +6,13 @@ server are distributed separately.
 ## Install
 
 1. Install Python 3.11 or newer and pipx.
-2. Install the server from the matching GitHub release wheel (replace the example
-   version with the release you want):
+2. Install the server from PyPI:
 
    ```sh
-   VERSION=0.6.2
-   pipx install "https://github.com/nesono/fire/releases/download/v${VERSION}/fire_lsp-${VERSION}-py3-none-any.whl"
+   pipx install fire-lsp
    ```
+
+   To pin a release, use `pipx install fire-lsp==0.7.0`.
 
 3. Install **FIRE Requirements** from the VS Code Marketplace, or use:
 

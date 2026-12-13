@@ -15,7 +15,7 @@ For use in safety-related projects, see the [Safety Manual](docs/SAFETY_MANUAL.m
 Add to `MODULE.bazel`:
 
 ```starlark
-bazel_dep(name = "fire", version = "0.6.1")
+bazel_dep(name = "fire", version = "0.7.0")
 
 # Add language rules for the languages you intend to use
 bazel_dep(name = "rules_cc", version = "0.2.17")

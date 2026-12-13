@@ -53,7 +53,7 @@ async function startClient(context: vscode.ExtensionContext): Promise<void> {
     await languageClient.stop().catch(() => undefined);
     const detail = error instanceof Error ? error.message : String(error);
     void vscode.window.showErrorMessage(
-      `Could not start FIRE Language Server using '${command}': ${detail}. Install it with 'pipx install git+https://github.com/nesono/fire.git' or set fire.server.command.`,
+      `Could not start FIRE Language Server using '${command}': ${detail}. Install it with 'pipx install fire-lsp' or set fire.server.command.`,
     );
   }
 }

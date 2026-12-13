@@ -66,7 +66,7 @@
         "fire.server.command": {
           "type": "string",
           "default": "fire-ls",
-          "markdownDescription": "Executable used to start the FIRE language server. Install it with `pipx install git+https://github.com/nesono/fire.git` or provide a custom command."
+          "markdownDescription": "Executable used to start the FIRE language server. Install it with `pipx install fire-lsp` or provide a custom command."
         },
         "fire.server.args": {
           "type": "array",

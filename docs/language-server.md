@@ -7,13 +7,14 @@ currently publishes diagnostics for requirement documents (`.sysreq.md`,
 
 ## Installing and running
 
-Install the server without checking out the repository (Python 3.11+). For a
-release wheel, replace the example version with the release you want:
+Install the server without checking out the repository (Python 3.11+):
 
 ```bash
-VERSION=0.6.2
-pipx install "https://github.com/nesono/fire/releases/download/v${VERSION}/fire_lsp-${VERSION}-py3-none-any.whl"
+pipx install fire-lsp
 ```
+
+To pin a specific version, use `pipx install fire-lsp==0.7.0`. The same wheel is
+also available on the matching [GitHub release](https://github.com/nesono/fire/releases).
 
 For development, install directly from the repository:
 
