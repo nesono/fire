@@ -1,3 +1,35 @@
+[build-system]
+requires = ["setuptools>=77.0.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fire-requirements-lsp"
+version = "0.6.1"
+description = "Language server for FIRE requirements and parameter files"
+readme = "docs/language-server.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = [
+  "lsprotocol==2025.0.0",
+  "pydantic==2.14.3",
+  "pygls==2.1.1",
+  "PyYAML==6.0.3",
+]
+
+[project.scripts]
+fire-ls = "fire.lsp.__main__:main"
+
+[project.urls]
+Homepage = "https://github.com/nesono/fire"
+Issues = "https://github.com/nesono/fire/issues"
+
+[tool.setuptools.packages.find]
+include = ["fire*"]
+
+[tool.setuptools.package-data]
+"fire.starlark" = ["default_fire_config.yaml"]
+
 [tool.ty]
 # Ty type checker configuration
 # See: https://github.com/astral-sh/ty

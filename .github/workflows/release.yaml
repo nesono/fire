@@ -38,6 +38,39 @@ jobs:
           VERSION_NUM=${VERSION#v}
           git archive --format=tar.gz --prefix=fire-${VERSION_NUM}/ HEAD > fire-${VERSION_NUM}.tar.gz
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Build standalone language-server wheel
+        run: |
+          VERSION=${{ steps.get_version.outputs.version }}
+          VERSION_NUM=${VERSION#v}
+          PROJECT_VERSION=$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+          if [ "$PROJECT_VERSION" != "$VERSION_NUM" ]; then
+            echo "pyproject.toml version ($PROJECT_VERSION) must match release ($VERSION_NUM)" >&2
+            exit 1
+          fi
+          python -m pip install build
+          python -m build --wheel --outdir dist
+
+      - name: Set up Node for VS Code extension
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: editors/vscode/package-lock.json
+
+      - name: Build VS Code extension
+        run: |
+          VERSION=${{ steps.get_version.outputs.version }}
+          VERSION_NUM=${VERSION#v}
+          cd editors/vscode
+          npm ci
+          npm version "$VERSION_NUM" --no-git-tag-version --ignore-scripts
+          npm run package -- --out "../../fire-requirements-${VERSION_NUM}.vsix"
+
       - name: Upload release artifacts
         env:
           GH_TOKEN: ${{ github.token }}
@@ -45,7 +78,9 @@ jobs:
           VERSION=${{ steps.get_version.outputs.version }}
           VERSION_NUM=${VERSION#v}
           gh release upload ${{ steps.get_version.outputs.version }} \
-            fire-${VERSION_NUM}.tar.gz \
+            "fire-${VERSION_NUM}.tar.gz" \
+            dist/*.whl \
+            "fire-requirements-${VERSION_NUM}.vsix" \
             --clobber
 
   publish-to-bcr:

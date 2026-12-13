@@ -1,0 +1,11 @@
+# Runtime lock for the standalone `fire-ls` package.
+annotated-types==0.7.0
+attrs==26.1.0
+cattrs==26.2.1
+lsprotocol==2025.0.0
+pydantic==2.14.3
+pydantic-core==2.50.4
+pygls==2.1.1
+PyYAML==6.0.3
+typing-extensions==4.16.0
+typing-inspection==0.4.4

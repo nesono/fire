@@ -1,0 +1,81 @@
+{
+  "name": "fire-requirements",
+  "displayName": "FIRE Requirements",
+  "description": "Language server support for FIRE requirement and parameter documents",
+  "version": "0.1.0",
+  "publisher": "nesono",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nesono/fire.git",
+    "directory": "editors/vscode"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Other"
+  ],
+  "activationEvents": [
+    "workspaceContains:MODULE.bazel",
+    "workspaceContains:fire_config.yaml",
+    "workspaceContains:**/*.sysreq.md",
+    "workspaceContains:**/*.swreq.md",
+    "workspaceContains:**/*.regreq.md"
+  ],
+  "main": "./dist/extension.js",
+  "files": [
+    "dist/**",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "compile": "esbuild src/extension.ts --bundle --platform=node --format=cjs --external:vscode --outfile=dist/extension.js",
+    "check": "tsc --noEmit",
+    "vscode:prepublish": "npm run compile",
+    "package": "vsce package"
+  },
+  "dependencies": {
+    "vscode-languageclient": "^9.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.0",
+    "@types/vscode": "^1.85.0",
+    "esbuild": "^0.24.0",
+    "typescript": "^5.7.2",
+    "@vscode/vsce": "^3.2.1"
+  },
+  "contributes": {
+    "configurationDefaults": {
+      "files.associations": {
+        "*.sysreq.md": "markdown",
+        "*.swreq.md": "markdown",
+        "*.regreq.md": "markdown"
+      }
+    },
+    "configuration": {
+      "title": "FIRE Requirements",
+      "properties": {
+        "fire.configPath": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Path to `fire_config.yaml`. Relative paths are resolved from the first workspace folder. Leave empty to use FIRE's built-in defaults."
+        },
+        "fire.server.command": {
+          "type": "string",
+          "default": "fire-ls",
+          "markdownDescription": "Executable used to start the FIRE language server. Install it with `pipx install git+https://github.com/nesono/fire.git` or provide a custom command."
+        },
+        "fire.server.args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "markdownDescription": "Additional arguments passed to the FIRE language server."
+        }
+      }
+    }
+  }
+}
